@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"/>
+<meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme:dark)"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="WorkoutAI"/>
+<link rel="manifest" href="manifest.json"/>
+<title>WorkoutAI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#fff;--bg2:#f6f6f6;--bg3:#e8e8e8;
+  --text:#1a1a1a;--text2:#555;--text3:#999;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.18);
+  --green:#3B6D11;--green-l:#EAF3DE;--green-t:#27500A;
+  --blue:#185FA5;--blue-l:#E6F1FB;--blue-t:#0C447C;
+  --red-l:#FCEBEB;--red-t:#791F1F;
+  --push:#FAECE7;--push-t:#712B13;--push-dot:#D85A30;
+  --pull:#E1F5EE;--pull-t:#085041;--pull-dot:#1D9E75;
+  --legs:#EEEDFE;--legs-t:#3C3489;--legs-dot:#7F77DD;
+  --rest:#F1EFE8;--rest-t:#444441;--rest-dot:#888780;
+  --r:14px;--rs:8px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#181818;--bg2:#242424;--bg3:#2e2e2e;
+  --text:#f0f0f0;--text2:#aaa;--text3:#666;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.15);
+  --green:#639922;--green-l:#1a2e0a;--green-t:#C0DD97;
+  --blue:#378ADD;--blue-l:#0a1e3a;--blue-t:#B5D4F4;
+  --red-l:#2a0a0a;--red-t:#F09595;
+  --push:#2a1208;--push-t:#F0997B;
+  --pull:#051a14;--pull-t:#5DCAA5;
+  --legs:#13124a;--legs-t:#AFA9EC;
+  --rest:#1e1d18;--rest-t:#B4B2A9;
+}}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;overflow-x:hidden}
+
+.nav{display:flex;background:var(--bg);border-bottom:0.5px solid var(--border);position:sticky;top:0;z-index:100;padding-top:var(--safe-t)}
+.nb{flex:1;padding:12px 4px 10px;font-size:11px;color:var(--text3);border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s}
+.nb.on{color:var(--blue)}
+.nb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.page{display:none;padding:14px 14px calc(14px + var(--safe-b))}
+.page.on{display:block}
+
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:12px}
+.ctitle{font-size:15px;font-weight:600;margin-bottom:12px;color:var(--text)}
+
+.clock-wrap{text-align:center;padding:18px 0 6px}
+.clock-time{font-size:50px;font-weight:300;letter-spacing:-1px;color:var(--text);font-variant-numeric:tabular-nums}
+.clock-date{font-size:13px;color:var(--text2);margin-top:3px}
+
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px}
+
+.cal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cnb{background:var(--bg2);border:none;border-radius:var(--rs);width:32px;height:32px;font-size:18px;cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.clbl{font-size:11px;color:var(--text3);text-align:center;padding:3px 0}
+.cday{text-align:center;padding:5px 1px 3px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--text3);display:flex;flex-direction:column;align-items:center;min-height:34px}
+.cday.ht{color:var(--text)}
+.cday.td{background:var(--blue-l);color:var(--blue-t);font-weight:600}
+.cday.sel{outline:2px solid var(--blue);outline-offset:-1px}
+.cdot{width:5px;height:5px;border-radius:50%;margin-top:2px}
+
+.ex-item{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:0.5px solid var(--border)}
+.ex-item:last-child{border-bottom:none}
+.chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--border2);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.chk.dn{background:var(--green);border-color:var(--green)}
+.chk.dn::after{content:'';width:6px;height:11px;border:2.5px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translateY(-2px);display:block}
+.ex-info{flex:1;min-width:0}
+.exn{font-size:14px;font-weight:500;color:var(--text)}
+.exs{font-size:12px;color:var(--text2);margin-top:1px}
+.vid-btn{font-size:12px;padding:5px 9px;border-radius:var(--rs);background:var(--bg2);border:0.5px solid var(--border);color:var(--text2);cursor:pointer;text-decoration:none;white-space:nowrap}
+
+.pb-wrap{background:var(--bg3);border-radius:5px;height:6px;overflow:hidden;margin:7px 0 3px}
+.pb-fill{height:100%;background:var(--green);border-radius:5px;transition:width .3s}
+.pb-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text2)}
+
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.scard{background:var(--bg2);border-radius:var(--r);padding:14px;text-align:center}
+.sval{font-size:28px;font-weight:600;color:var(--text)}
+.slbl{font-size:11px;color:var(--text3);margin-top:2px}
+
+.alert{background:#FFF3CD;border:1px solid #FFCA2C;border-radius:var(--r);padding:13px 15px;margin-bottom:12px;display:none}
+.alert.on{display:block}
+.alert-t{font-size:14px;font-weight:600;color:#664d03}
+.alert-b{font-size:13px;color:#664d03;margin-top:3px}
+
+.notif-prompt{background:var(--blue-l);border:0.5px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:12px;display:none;align-items:center;gap:12px}
+.notif-prompt p{font-size:13px;color:var(--blue-t);flex:1}
+.notif-prompt button{font-size:13px;font-weight:600;padding:8px 14px;border-radius:var(--rs);background:var(--blue);color:#fff;border:none;cursor:pointer;white-space:nowrap}
+
+.srow{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.srow:last-child{border-bottom:none}
+.slabel{font-size:14px;color:var(--text)}
+.ssub{font-size:12px;color:var(--text3);margin-top:1px}
+.srow input[type=time]{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--rs);padding:6px 10px;font-size:14px;color:var(--text);width:108px}
+.tog{position:relative;width:46px;height:26px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0;position:absolute}
+.tog-track{position:absolute;inset:0;background:var(--bg3);border-radius:13px;transition:background .2s;cursor:pointer}
+.tog input:checked+.tog-track{background:var(--green)}
+.tog-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s;pointer-events:none}
+.tog input:checked~.tog-thumb{transform:translateX(20px)}
+
+.fab{position:fixed;bottom:calc(66px + var(--safe-b));right:16px;width:52px;height:52px;border-radius:50%;background:var(--blue);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:200}
+.fab svg{width:23px;height:23px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:299;display:none}
+.overlay.on{display:block}
+.drawer{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-radius:20px 20px 0 0;border-top:0.5px solid var(--border);z-index:300;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;max-height:88vh}
+.drawer.on{transform:translateY(0)}
+.d-handle{width:34px;height:4px;background:var(--bg3);border-radius:2px;margin:10px auto 0}
+.d-hdr{padding:11px 15px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.d-title{font-size:15px;font-weight:600;color:var(--text)}
+.d-close{background:none;border:none;font-size:22px;color:var(--text2);cursor:pointer;line-height:1;padding:2px 6px}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-height:160px}
+.msg{max-width:84%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.5}
+.msg.u{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg.a{background:var(--bg2);color:var(--text);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.thinking{color:var(--text3);font-style:italic}
+.chat-in-row{display:flex;gap:8px;padding:10px 14px calc(10px + var(--safe-b));border-top:0.5px solid var(--border)}
+.chat-ta{flex:1;background:var(--bg2);border:0.5px solid var(--border2);border-radius:18px;padding:9px 14px;font-size:14px;color:var(--text);outline:none;resize:none;font-family:inherit;max-height:90px}
+.chat-send{background:var(--blue);border:none;border-radius:50%;width:38px;height:38px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.chat-send svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qps{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 2px}
+.qp{font-size:12px;padding:6px 11px;border-radius:18px;background:var(--bg2);border:0.5px solid var(--border);color:var(--text2);cursor:pointer;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="nb on" onclick="goPage('home')" id="nb-home">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Today
+  </button>
+  <button class="nb" onclick="goPage('cal')" id="nb-cal">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Calendar
+  </button>
+  <button class="nb" onclick="goPage('stats')" id="nb-stats">
+    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Progress
+  </button>
+  <button class="nb" onclick="goPage('cfg')" id="nb-cfg">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings
+  </button>
+</nav>
+
+<!-- HOME -->
+<div class="page on" id="page-home">
+  <div class="clock-wrap">
+    <div class="clock-time" id="clock">12:00 PM</div>
+    <div class="clock-date" id="clock-date">Monday, April 20</div>
+  </div>
+  <div class="alert on" id="alert-banner">
+    <div class="alert-t">Don't skip today!</div>
+    <div class="alert-b" id="alert-body">Your workout isn't done yet. You've got this!</div>
+  </div>
+  <div class="notif-prompt" id="notif-prompt">
+    <p>Enable notifications so we can remind you at 5 PM if your workout isn't done.</p>
+    <button onclick="askNotif()">Enable</button>
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <span class="badge" id="today-badge"></span>
+      <span style="font-size:13px;color:var(--text2)" id="today-streak"></span>
+    </div>
+    <div class="pb-row"><span id="h-prog-txt">0 of 6 done</span><span id="h-prog-pct">0%</span></div>
+    <div class="pb-wrap"><div class="pb-fill" id="h-pb" style="width:0%"></div></div>
+    <div id="h-exlist" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div class="page" id="page-cal">
+  <div class="card">
+    <div class="cal-hdr">
+      <button class="cnb" onclick="chMo(-1)">&#8592;</button>
+      <span style="font-size:15px;font-weight:600;color:var(--text)" id="cal-mo-lbl">April 2026</span>
+      <button class="cnb" onclick="chMo(1)">&#8594;</button>
+    </div>
+    <div class="cgrid" id="cal-dlbls"></div>
+    <div class="cgrid" id="cal-grid" style="margin-top:3px"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <span class="badge" id="cal-badge"></span>
+      <span style="font-size:13px;color:var(--text2)" id="cal-date-lbl"></span>
+    </div>
+    <div class="pb-row"><span id="c-prog-txt">0 of 6 done</span><span id="c-prog-pct">0%</span></div>
+    <div class="pb-wrap"><div class="pb-fill" id="c-pb" style="width:0%"></div></div>
+    <div id="c-exlist" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="page" id="page-stats">
+  <div class="sgrid">
+    <div class="scard"><div class="sval" id="st-streak">0</div><div class="slbl">day streak</div></div>
+    <div class="scard"><div class="sval" id="st-total">0</div><div class="slbl">workouts done</div></div>
+    <div class="scard"><div class="sval" id="st-week">0%</div><div class="slbl">this week</div></div>
+    <div class="scard"><div class="sval" id="st-ex">0</div><div class="slbl">exercises done</div></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">Last 4 weeks</div>
+    <div id="wk-bars" style="display:flex;gap:6px;align-items:flex-end;height:80px"></div>
+    <div id="wk-lbls" style="display:flex;gap:6px;margin-top:5px"></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">This week</div>
+    <div id="wk-detail"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-cfg">
+  <div class="card">
+    <div class="ctitle">Notifications</div>
+    <div class="srow">
+      <div><div class="slabel">Daily reminder</div><div class="ssub">Remind if workout isn't done</div></div>
+      <input type="time" id="cfg-time" value="17:00" onchange="saveCfg('reminderTime',this.value)"/>
+    </div>
+    <div class="srow">
+      <div><div class="slabel">Skip Fri &amp; Sat nights</div><div class="ssub">For your overnight shifts</div></div>
+      <label class="tog"><input type="checkbox" id="cfg-overnight" checked onchange="saveCfg('skipOvernight',this.checked)"/><div class="tog-track"></div><div class="tog-thumb"></div></label>
+    </div>
+    <div class="srow">
+      <div><div class="slabel">Push notifications</div><div class="ssub" id="cfg-notif-status">Not enabled</div></div>
+      <button style="font-size:13px;padding:7px 13px;border-radius:var(--rs);background:var(--blue);color:#fff;border:none;cursor:pointer" onclick="askNotif()">Enable</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle">Program info</div>
+    <div class="srow"><div><div class="slabel">Start date</div><div class="ssub">April 21, 2026</div></div></div>
+    <div class="srow"><div><div class="slabel">Equipment</div><div class="ssub">40lb Marcy dumbbells · Floor only</div></div></div>
+    <div class="srow"><div><div class="slabel">Schedule</div><div class="ssub">Push · Pull · Legs · Push · Pull · Legs · Rest</div></div></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">Data</div>
+    <div class="srow">
+      <div><div class="slabel">Reset all progress</div><div class="ssub">Cannot be undone</div></div>
+      <button style="font-size:13px;padding:7px 13px;border-radius:var(--rs);background:var(--red-l);color:var(--red-t);border:0.5px solid var(--red-t);cursor:pointer;opacity:0.8" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAB + CHAT -->
+<button class="fab" onclick="openChat()">
+  <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+</button>
+<div class="overlay" id="overlay" onclick="closeChat()"></div>
+<div class="drawer" id="drawer">
+  <div class="d-handle"></div>
+  <div class="d-hdr">
+    <div class="d-title">AI Coach</div>
+    <button class="d-close" onclick="closeChat()">&#x2715;</button>
+  </div>
+  <div class="qps">
+    <button class="qp" onclick="qp('How do I do a floor press correctly?')">Floor press form</button>
+    <button class="qp" onclick="qp('I missed yesterday, what should I do?')">Missed a day</button>
+    <button class="qp" onclick="qp('What should I eat to build muscle?')">Nutrition tips</button>
+    <button class="qp" onclick="qp('How sore should I be?')">Soreness</button>
+    <button class="qp" onclick="qp('Am I making good progress?')">My progress</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs">
+    <div class="msg a">Hey! I'm your AI coach. I know your full workout program and your progress. Ask me anything — form, nutrition, recovery, or motivation.</div>
+  </div>
+  <div class="chat-in-row">
+    <textarea class="chat-ta" id="chat-ta" placeholder="Ask your coach..." rows="1" onkeydown="ckd(event)"></textarea>
+    <button class="chat-send" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const WO={
+  push:{label:'Push day',bg:'var(--push)',tc:'var(--push-t)',dot:'#D85A30',ex:[
+    {n:'Floor press',s:'4 × 8–10 reps',v:'https://www.youtube.com/results?search_query=dumbbell+floor+press+form+tutorial'},
+    {n:'Floor flyes',s:'3 × 12 reps',v:'https://www.youtube.com/results?search_query=dumbbell+floor+fly+chest+how+to'},
+    {n:'Shoulder press (seated floor)',s:'4 × 10 reps',v:'https://www.youtube.com/results?search_query=seated+dumbbell+shoulder+press+floor+tutorial'},
+    {n:'Lateral raises',s:'3 × 15 reps',v:'https://www.youtube.com/results?search_query=dumbbell+lateral+raise+proper+form'},
+    {n:'Tricep overhead extension',s:'3 × 12 reps',v:'https://www.youtube.com/results?search_query=dumbbell+overhead+tricep+extension+how+to'},
+    {n:'Tricep kickbacks',s:'3 × 12 reps',v:'https://www.youtube.com/results?search_query=dumbbell+tricep+kickback+form+tutorial'},
+  ]},
+  pull:{label:'Pull day',bg:'var(--pull)',tc:'var(--pull-t)',dot:'#1D9E75',ex:[
+    {n:'Dumbbell row (brace on knee)',s:'4 × 10 reps each side',v:'https://www.youtube.com/results?search_query=dumbbell+one+arm+row+form+tutorial'},
+    {n:'Renegade row',s:'3 × 8 reps each side',v:'https://www.youtube.com/results?search_query=renegade+row+dumbbell+proper+form'},
+    {n:'Reverse flyes (lying face down)',s:'3 × 15 reps',v:'https://www.youtube.com/results?search_query=lying+dumbbell+reverse+fly+rear+delt'},
+    {n:'Bicep curl',s:'3 × 12 reps',v:'https://www.youtube.com/results?search_query=dumbbell+bicep+curl+proper+form+tutorial'},
+    {n:'Hammer curl',s:'3 × 12 reps',v:'https://www.youtube.com/results?search_query=hammer+curl+dumbbell+form+tutorial'},
+    {n:'Shrugs',s:'3 × 15 reps',v:'https://www.youtube.com/results?search_query=dumbbell+shoulder+shrug+how+to'},
+  ]},
+  legs:{label:'Legs day',bg:'var(--legs)',tc:'var(--legs-t)',dot:'#7F77DD',ex:[
+    {n:'Goblet squat',s:'4 × 12 reps',v:'https://www.youtube.com/results?search_query=goblet+squat+dumbbell+proper+form'},
+    {n:'Romanian deadlift',s:'4 × 10 reps',v:'https://www.youtube.com/results?search_query=dumbbell+romanian+deadlift+form+tutorial'},
+    {n:'Reverse lunge',s:'3 × 10 reps each leg',v:'https://www.youtube.com/results?search_query=dumbbell+reverse+lunge+proper+form'},
+    {n:'Sumo squat',s:'3 × 15 reps',v:'https://www.youtube.com/results?search_query=dumbbell+sumo+squat+how+to+form'},
+    {n:'Glute bridge (hold dumbbell)',s:'3 × 15 reps',v:'https://www.youtube.com/results?search_query=dumbbell+glute+bridge+how+to'},
+    {n:'Calf raise (standing)',s:'4 × 20 reps',v:'https://www.youtube.com/results?search_query=standing+dumbbell+calf+raise+how+to'},
+  ]},
+  rest:{label:'Rest day',bg:'var(--rest)',tc:'var(--rest-t)',dot:'#888780',ex:[
+    {n:'Light walk or stretching',s:'Optional — 20 min',v:'https://www.youtube.com/results?search_query=full+body+stretching+routine+beginners'},
+    {n:'Full body mobility',s:'10–15 min',v:'https://www.youtube.com/results?search_query=full+body+mobility+routine+beginners'},
+  ]},
+};
+const SCHED=['push','pull','legs','push','pull','legs','rest'];
+const START=new Date(2026,3,21);
+const MOS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MOS3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function fk(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dtype(d){
+  const diff=Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(START.getFullYear(),START.getMonth(),START.getDate()))/86400000);
+  if(diff<0)return null;
+  return SCHED[((diff%7)+7)%7];
+}
+
+let ST=JSON.parse(localStorage.getItem('wai_st')||'null')||{done:{},ex:{}};
+let CFG=JSON.parse(localStorage.getItem('wai_cfg')||'null')||{reminderTime:'17:00',skipOvernight:true};
+let calMo=new Date(2026,3,1);
+let calSel=new Date();
+let chatHist=[];
+
+function saveST(){localStorage.setItem('wai_st',JSON.stringify(ST))}
+function saveCfg(k,v){CFG[k]=v;localStorage.setItem('wai_cfg',JSON.stringify(CFG))}
+
+// CLOCK
+function tick(){
+  const n=new Date();
+  let h=n.getHours(),m=n.getMinutes(),s=n.getSeconds();
+  const ap=h>=12?'PM':'AM';h=h%12||12;
+  document.getElementById('clock').textContent=h+':'+(m<10?'0'+m:m)+':'+(s<10?'0'+s:s)+' '+ap;
+  document.getElementById('clock-date').textContent=DAYS[n.getDay()]+', '+MOS[n.getMonth()]+' '+n.getDate();
+}
+setInterval(tick,1000);tick();
+
+// PAGES
+function goPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(x=>x.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  document.getElementById('nb-'+p).classList.add('on');
+  if(p==='cal'){calSel=new Date();renderCal();}
+  if(p==='stats')renderStats();
+  if(p==='cfg')loadCfg();
+}
+
+// RENDER EXERCISES
+function renderEx(listId,ptxt,ppct,pfill,type,key,scope){
+  if(!ST.ex[key])ST.ex[key]={};
+  const w=WO[type];
+  let done=0;
+  let html='';
+  w.ex.forEach((e,i)=>{
+    const d=!!ST.ex[key][i];
+    if(d)done++;
+    html+=`<div class="ex-item">
+      <div class="chk${d?' dn':''}" onclick="${scope}toggle('${key}',${i},'${type}')"></div>
+      <div class="ex-info"><div class="exn">${e.n}</div><div class="exs">${e.s}</div></div>
+      <a class="vid-btn" href="${e.v}" target="_blank">Watch &#8599;</a>
+    </div>`;
+  });
+  document.getElementById(listId).innerHTML=html;
+  const tot=w.ex.length;
+  const pct=tot>0?Math.round(done/tot*100):0;
+  document.getElementById(ptxt).textContent=done+' of '+tot+' done';
+  document.getElementById(ppct).textContent=pct+'%';
+  document.getElementById(pfill).style.width=pct+'%';
+  if(done>=tot&&tot>0){ST.done[key]=true;saveST();}
+  else if(!done){delete ST.done[key];saveST();}
+}
+
+// HOME
+function renderHome(){
+  const today=new Date();
+  const key=fk(today);
+  const type=dtype(today)||'rest';
+  const w=WO[type];
+  const b=document.getElementById('today-badge');
+  b.textContent=w.label;b.style.background=w.bg;b.style.color=w.tc;
+  document.getElementById('today-streak').textContent='🔥 '+calcStreak()+' day streak';
+  renderEx('h-exlist','h-prog-txt','h-prog-pct','h-pb',type,key,'h_');
+  checkAlert(today,type,key);
+}
+
+function h_toggle(key,idx,type){toggle(key,idx,type);renderHome();}
+function c_toggle(key,idx,type){toggle(key,idx,type);renderCalEx();}
+
+function toggle(key,idx,type){
+  if(!ST.ex[key])ST.ex[key]={};
+  ST.ex[key][idx]=!ST.ex[key][idx];
+  const tot=WO[type].ex.length;
+  const done=Object.values(ST.ex[key]).filter(Boolean).length;
+  if(done>=tot)ST.done[key]=true;
+  else delete ST.done[key];
+  saveST();
+}
+
+function checkAlert(today,type,key){
+  const banner=document.getElementById('alert-banner');
+  if(!type||type==='rest'){banner.classList.remove('on');return;}
+  const now=new Date();
+  const [rh,rm]=CFG.reminderTime.split(':').map(Number);
+  const past=now.getHours()>rh||(now.getHours()===rh&&now.getMinutes()>=rm);
+  const isDone=!!ST.done[key];
+  const dow=today.getDay();
+  const overnight=CFG.skipOvernight&&(dow===5||dow===6);
+  if(past&&!isDone&&!overnight){
+    banner.classList.add('on');
+    const h=rh%12||12;const ap=rh>=12?'PM':'AM';
+    document.getElementById('alert-body').textContent="It's past "+h+':'+(rm<10?'0'+rm:rm)+' '+ap+"! Your "+w.label.toLowerCase()+" isn't done. You've got this!";
+  }else{
+    banner.classList.remove('on');
+  }
+}
+
+// NOTIFICATIONS
+function askNotif(){
+  if(!('Notification' in window)){alert('Notifications not supported in this browser.');return;}
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){
+      document.getElementById('notif-prompt').style.display='none';
+      document.getElementById('cfg-notif-status').textContent='Enabled';
+      schedNotif();
+    }
+  });
+}
+function schedNotif(){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const now=new Date();
+  const [rh,rm]=CFG.reminderTime.split(':').map(Number);
+  const t=new Date(now.getFullYear(),now.getMonth(),now.getDate(),rh,rm,0);
+  const key=fk(now);
+  const type=dtype(now);
+  const dow=now.getDay();
+  const overnight=CFG.skipOvernight&&(dow===5||dow===6);
+  if(t>now&&type&&type!=='rest'&&!overnight){
+    setTimeout(()=>{
+      if(!ST.done[fk(new Date())]){
+        new Notification('WorkoutAI — Don\'t skip!',{body:'Your '+WO[type].label+' is waiting. Tap to open.',icon:'icons/icon-192.png',tag:'workout-reminder'});
+      }
+    },t-now);
+  }
+}
+
+// CALENDAR
+function renderCal(){
+  document.getElementById('cal-dlbls').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div class="clbl">${d}</div>`).join('');
+  const yr=calMo.getFullYear(),mo=calMo.getMonth();
+  document.getElementById('cal-mo-lbl').textContent=MOS[mo]+' '+yr;
+  const first=new Date(yr,mo,1).getDay();
+  const tot=new Date(yr,mo+1,0).getDate();
+  const today=new Date();
+  let html='';
+  for(let i=0;i<first;i++)html+='<div></div>';
+  for(let d=1;d<=tot;d++){
+    const dt=new Date(yr,mo,d);
+    const key=fk(dt);
+    const type=dtype(dt);
+    const isTd=dt.toDateString()===today.toDateString();
+    const isSel=dt.toDateString()===calSel.toDateString();
+    const isDone=!!ST.done[key];
+    let dot='';
+    if(isDone)dot='#639922';
+    else if(type&&WO[type])dot=WO[type].dot;
+    let cls='cday';
+    if(type)cls+=' ht';
+    if(isTd)cls+=' td';
+    if(isSel)cls+=' sel';
+    html+=`<div class="${cls}" onclick="calPick(${yr},${mo},${d})">${d}${dot?`<div class="cdot" style="background:${dot}"></div>`:'<div style="height:7px"></div>'}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+  renderCalEx();
+}
+function calPick(yr,mo,d){calSel=new Date(yr,mo,d);renderCal();}
+function chMo(dir){calMo=new Date(calMo.getFullYear(),calMo.getMonth()+dir,1);renderCal();}
+function renderCalEx(){
+  const type=dtype(calSel)||'rest';
+  const key=fk(calSel);
+  const w=WO[type];
+  const b=document.getElementById('cal-badge');
+  b.textContent=w.label;b.style.background=w.bg;b.style.color=w.tc;
+  document.getElementById('cal-date-lbl').textContent=MOS3[calSel.getMonth()]+' '+calSel.getDate()+', '+calSel.getFullYear();
+  renderEx('c-exlist','c-prog-txt','c-prog-pct','c-pb',type,key,'c_');
+}
+
+// STATS
+function calcStreak(){
+  const today=new Date();let s=0;
+  const d=new Date(today);
+  if(ST.done[fk(d)])s++;
+  d.setDate(d.getDate()-1);
+  while(ST.done[fk(d)]){s++;d.setDate(d.getDate()-1);}
+  return s;
+}
+function renderStats(){
+  document.getElementById('st-streak').textContent=calcStreak();
+  document.getElementById('st-total').textContent=Object.keys(ST.done).length;
+  let tex=0;Object.values(ST.ex).forEach(o=>{tex+=Object.values(o).filter(Boolean).length;});
+  document.getElementById('st-ex').textContent=tex;
+  const today=new Date();
+  const sun=new Date(today);sun.setDate(today.getDate()-today.getDay());
+  let wd=0,wt=0;
+  for(let i=0;i<7;i++){const x=new Date(sun);x.setDate(sun.getDate()+i);const t=dtype(x);if(t&&t!=='rest'){wt++;if(ST.done[fk(x)])wd++;}}
+  document.getElementById('st-week').textContent=wt>0?Math.round(wd/wt*100)+'%':'0%';
+  let bh='',bl='';
+  for(let w=3;w>=0;w--){
+    const ws=new Date(today);ws.setDate(today.getDate()-today.getDay()-w*7);
+    let d=0,t=0;
+    for(let i=0;i<7;i++){const x=new Date(ws);x.setDate(ws.getDate()+i);const tp=dtype(x);if(tp&&tp!=='rest'){t++;if(ST.done[fk(x)])d++;}}
+    const pct=t>0?Math.round(d/t*100):0;
+    const ht=Math.max(6,Math.round(pct*.74));
+    bh+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:10px;color:var(--text3)">${pct}%</span><div style="width:100%;height:${ht}px;background:var(--green);border-radius:3px 3px 0 0;opacity:${w===0?1:.45}"></div></div>`;
+    bl+=`<div style="flex:1;text-align:center;font-size:10px;color:var(--text3)">${MOS3[ws.getMonth()]} ${ws.getDate()}</div>`;
+  }
+  document.getElementById('wk-bars').innerHTML=bh;
+  document.getElementById('wk-lbls').innerHTML=bl;
+  const sun2=new Date(today);sun2.setDate(today.getDate()-today.getDay());
+  let wdh='';
+  for(let i=0;i<7;i++){
+    const d=new Date(sun2);d.setDate(sun2.getDate()+i);
+    const type=dtype(d);const key=fk(d);
+    const isDone=!!ST.done[key];
+    const isTd=d.toDateString()===today.toDateString();
+    const w=type?WO[type]:null;
+    wdh+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:9px">
+        <div style="width:8px;height:8px;border-radius:50%;background:${type&&type!=='rest'&&w?w.dot:'var(--bg3)'}"></div>
+        <span style="font-size:14px;font-weight:${isTd?600:400};color:${isTd?'var(--blue)':'var(--text)'}">${DAYS[d.getDay()].slice(0,3)}</span>
+      </div>
+      <span style="font-size:13px;color:var(--text2)">${w?w.label:'—'}</span>
+      <span style="font-size:12px;padding:3px 10px;border-radius:12px;background:${isDone?'var(--green-l)':'var(--bg2)'};color:${isDone?'var(--green-t)':'var(--text3)'}">${isDone?'Done':type&&type!=='rest'?'Pending':'—'}</span>
+    </div>`;
+  }
+  document.getElementById('wk-detail').innerHTML=wdh;
+}
+
+function loadCfg(){
+  document.getElementById('cfg-time').value=CFG.reminderTime;
+  document.getElementById('cfg-overnight').checked=CFG.skipOvernight;
+  document.getElementById('cfg-notif-status').textContent=('Notification' in window&&Notification.permission==='granted')?'Enabled':'Not enabled';
+}
+
+function resetAll(){
+  if(confirm('Reset all progress? This cannot be undone.')){
+    ST={done:{},ex:{}};saveST();renderHome();alert('Progress reset.');
+  }
+}
+
+// CHAT
+function openChat(){document.getElementById('drawer').classList.add('on');document.getElementById('overlay').classList.add('on');document.getElementById('chat-ta').focus();}
+function closeChat(){document.getElementById('drawer').classList.remove('on');document.getElementById('overlay').classList.remove('on');}
+function ckd(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function qp(t){document.getElementById('chat-ta').value=t;sendMsg();}
+
+async function sendMsg(){
+  const ta=document.getElementById('chat-ta');
+  const msg=ta.value.trim();if(!msg)return;
+  ta.value='';
+  addBubble(msg,'u');
+  const think=addBubble('Thinking...','a thinking');
+  const today=new Date();
+  const type=dtype(today)||'rest';
+  const key=fk(today);
+  const done=ST.ex[key]?Object.values(ST.ex[key]).filter(Boolean).length:0;
+  const total=WO[type].ex.length;
+  const sys=`You are a personal fitness AI coach built into a workout app. Be concise and encouraging — 2-4 sentences unless asked for more detail.
+
+USER'S PROGRAM:
+- Split: Push/Pull/Legs × 2 per week + 1 rest day, starting April 21 2026
+- Push (Mon/Thu): Floor press, Floor flyes, Seated shoulder press, Lateral raises, Tricep overhead extension, Tricep kickbacks
+- Pull (Tue/Fri): Dumbbell row, Renegade row, Lying reverse flyes, Bicep curl, Hammer curl, Shrugs
+- Legs (Wed/Sat): Goblet squat, Romanian deadlift, Reverse lunge, Sumo squat, Glute bridge, Calf raise
+- Rest: Sunday
+EQUIPMENT: 40lb Marcy dumbbells only. Floor only — no bench.
+SCHEDULE NOTE: Works overnight shifts Friday & Saturday nights.
+TODAY: ${today.toDateString()} — ${WO[type].label}. Done: ${done}/${total} exercises. Streak: ${calcStreak()} days. Total workouts: ${Object.keys(ST.done).length}.
+
+Never suggest equipment they don't have. Always relate advice to their actual program.`;
+
+  chatHist.push({role:'user',content:msg});
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:chatHist})
+    });
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'Could not connect. Try again.';
+    think.className='msg a';think.textContent=reply;
+    chatHist.push({role:'assistant',content:reply});
+    if(chatHist.length>20)chatHist=chatHist.slice(-20);
+  }catch(e){
+    think.className='msg a';think.textContent='Connection error. Check your internet and try again.';
+  }
+}
+
+function addBubble(txt,cls){
+  const el=document.createElement('div');
+  el.className='msg '+cls;el.textContent=txt;
+  const c=document.getElementById('chat-msgs');
+  c.appendChild(el);c.scrollTop=c.scrollHeight;
+  return el;
+}
+
+// NOTIF PROMPT
+if('Notification' in window&&Notification.permission==='default'){
+  document.getElementById('notif-prompt').style.display='flex';
+}
+schedNotif();
+renderHome();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
+</body>
+</html>
